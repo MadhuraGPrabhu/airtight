@@ -1,0 +1,171 @@
+<!doctype html>
+<html>
+  <body style="margin: 0; background: #111">
+    <iframe
+      id="f"
+      src="/game.html"
+      style="width: 390px; height: 790px; border: 0; display: block"
+    ></iframe>
+    <script type="module">
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      const q = new URLSearchParams(location.search);
+      const want = q.get('want') ?? 'board'; // board | win | torn | armed
+      const target = Number(q.get('level') ?? 1);
+
+      const frame = document.getElementById('f');
+      await sleep(900);
+      const doc = frame.contentDocument;
+
+      /*
+       * The map is the front door now, so every run starts by tapping the rung
+       * the player is on. Levels beyond the first are locked until cleared, so
+       * the only way deep into the ladder is still to climb it.
+       */
+      const node = () => doc.querySelector(".node[data-here='true']");
+      const enter = async () => {
+        const n = node();
+        if (!n) return;
+        n.click();
+        await sleep(700);
+      };
+      await enter();
+
+      const board = () => [...doc.querySelectorAll('.cell')];
+      /* the board size is whatever the board says it is, not a constant here */
+      const side = () => Math.round(Math.sqrt(board().length));
+      const level = () =>
+        Number(/LEVEL (\d+)/i.exec(doc.querySelector('.label').textContent)[1]);
+
+      const nbrs = (i) => {
+        const g = side();
+        const r = (i / g) | 0;
+        const c = i % g;
+        const out = [];
+        if (r > 0) out.push(i - g);
+        if (r < g - 1) out.push(i + g);
+        if (c > 0) out.push(i - 1);
+        if (c < g - 1) out.push(i + 1);
+        return out;
+      };
+
+      /*
+       * A pop is free exactly when no still-inflated neighbour is already at
+       * capacity, which the board tells us via data-full. Under instant death
+       * these are the only moves worth making, so the harness never guesses.
+       */
+      const freePops = () => {
+        const cells = board();
+        return cells
+          .map((_, i) => i)
+          .filter(
+            (i) =>
+              !cells[i].disabled &&
+              nbrs(i).every((n) => cells[n].dataset.full !== 'true')
+          );
+      };
+
+      // React routes onPointerEnter through pointerover, so dispatching a raw
+      // 'pointerenter' would never reach the handler.
+      const hover = (el) =>
+        el.dispatchEvent(
+          new PointerEvent('pointerover', {
+            bubbles: true,
+            relatedTarget: doc.body,
+          })
+        );
+
+      const btn = (re) =>
+        [...doc.querySelectorAll('.card-acts .btn, .endbar .btn')].find((b) =>
+          re.test(b.textContent)
+        );
+      const head = () => doc.querySelector('.card-head')?.textContent ?? '';
+
+      /** Play free pops only, until the sheet is done one way or another. */
+      const playSafe = async (salt = 0) => {
+        for (let n = 0; n < 200; n++) {
+          const free = freePops();
+          if (!free.length) break;
+          board()[free[(n * 7 + salt) % free.length]].click();
+          await sleep(170);
+        }
+        await sleep(1500); // the card takes a beat
+      };
+
+      /** Hover around until the board warns about something, then stop. */
+      const findDanger = async () => {
+        for (const c of board()) {
+          if (c.disabled) continue;
+          hover(c);
+          await sleep(30);
+          if (board().some((d) => d.dataset.armed === 'danger')) return c;
+        }
+        return null;
+      };
+
+      if (want === 'map') {
+        /* climb as far as asked, then go back and look at the trail */
+        let tries = 0;
+        while (tries < 60 && level() < target) {
+          await playSafe(tries);
+          const next = btn(/Next level|hardest/);
+          if (next) {
+            next.click();
+            await sleep(650);
+            tries = 0;
+            continue;
+          }
+          const again = btn(/Try again|Try level/);
+          if (!again) break;
+          again.click();
+          await sleep(650);
+          tries++;
+        }
+        await playSafe(tries);
+        const home = btn(/Back to levels|Levels/) ?? doc.querySelector('.pill');
+        home.click();
+        await sleep(700);
+        document.title = `ready map`;
+      } else if (want === 'board') {
+        document.title = `ready grid=${side()} level=${level()}`;
+      } else if (want === 'armed') {
+        const c = await findDanger();
+        document.title = `ready armed=${!!c}`;
+      } else if (want === 'torn') {
+        /* a few free pops for context, then deliberately feed a full bubble */
+        const free = freePops();
+        for (let n = 0; n < Math.min(4, free.length); n++) {
+          board()[freePops()[0]].click();
+          await sleep(200);
+        }
+        const c = await findDanger();
+        if (c) c.click();
+        await sleep(2600);
+        document.title = `ready head="${head()}"`;
+      } else {
+        /*
+         * Climb. A free-pop-only player does not win every sheet, so losing is
+         * expected: retry the level with a different pop order until it goes
+         * clean, then take the next rung.
+         */
+        let tries = 0;
+        while (tries < 60) {
+          await playSafe(tries);
+          const next = btn(/Next level|hardest/);
+          if (next) {
+            if (level() >= target) break;
+            next.click();
+            await sleep(650);
+            tries = 0;
+            continue;
+          }
+          const again = btn(/Try again|Try level/);
+          if (!again) break;
+          again.click();
+          await sleep(650);
+          tries++;
+        }
+        document.title = `ready level=${level()} grid=${side()} head="${head()}" tries=${tries}`;
+      }
+    </script>
+  </body>
+</html>

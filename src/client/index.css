@@ -1,0 +1,2288 @@
+@import 'tailwindcss';
+
+/*
+ * AIRTIGHT — the material.
+ *
+ * The bubbles have no colour of their own. Polyethylene reads as plastic
+ * because of three things and three things only: a crisp white rim at the
+ * silhouette, a tight specular dot, and light bending through the dome onto
+ * whatever is behind it. So the bubbles are left clear and the paper does the
+ * work of showing them.
+ *
+ * Quiet stone ground, Signal Lime on anything you can act on, orange for
+ * pressure. The game feel is in the hardware, not the hue: buttons with a
+ * real edge that collapses under your thumb, a track thick enough to be worth
+ * filling, type set heavy. Nothing on screen that isn't telling you something.
+ */
+
+:root {
+  /*
+   * The ground stays a quiet warm stone. Clear plastic has no colour of its
+   * own, so a loud ground would fight the bubbles for attention — the colour
+   * belongs on the few things you act on, not behind everything. "Gamey" is
+   * carried by form here: chunky pressable chrome, thick tracks, bold type.
+   */
+  --ground: #e1ddd3;
+  --ground-high: #edeae1;
+  --ground-low: #cdc8ba;
+
+  /*
+   * Near-black, warm rather than grey. The two softer inks are set by contrast
+   * ratio, not by taste: against this paper they land at roughly 5.5:1 and
+   * 6.5:1, so secondary copy and the small uppercase labels both clear WCAG AA
+   * instead of being pretty and unreadable.
+   */
+  --ink: #272724;
+  --ink-mid: rgba(39, 39, 36, 0.78);
+  --ink-dim: rgba(39, 39, 36, 0.72);
+
+  /*
+   * Light bending through the dome. Deeper than the Ice swatch itself, because
+   * a refraction only reads if it is darker than the paper behind it.
+   */
+  --ice: #bff2f0;
+  --ice-rgb: 96, 190, 202;
+  --mint: #cff1d2;
+
+  /* three signals, and only three */
+  --go: #92ff5f; /* Signal Lime — only ever used as a fill */
+  --go-rgb: 47, 107, 85; /* and deep green when it has to be a line */
+  --warn: #ff7036; /* Orange — this bubble is full */
+  --warn-rgb: 255, 112, 54; /* as a glow or a wash, where it can be bright */
+  /*
+   * The same orange as a *line* has to be darker, or a 1.5px rim on white film
+   * sits at 2.3:1 and disappears for anyone who needs contrast. This is the
+   * deepest it can go while still staying clearly apart from the stop red.
+   */
+  --warn-line-rgb: 212, 82, 26;
+  /*
+   * About to go. Deliberately much darker rather than merely redder: orange
+   * against near-maroon separates by lightness, which survives both low
+   * contrast and red-green colour blindness. Ring weight, swell and the pulse
+   * all say it too — no state here rests on hue alone.
+   */
+  --stop-rgb: 122, 29, 6;
+
+  /* everything that recedes: shadow, holes, spent film */
+  --cool: 104, 114, 122;
+
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: var(--ground);
+  color: var(--ink);
+  font-family:
+    ui-sans-serif,
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+}
+
+/* ---------- shell ---------------------------------------------------- */
+
+.stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 100svh;
+  padding: clamp(14px, 4vw, 24px);
+  background: radial-gradient(
+    125% 80% at 50% 0%,
+    var(--ground-high) 0%,
+    var(--ground) 52%,
+    var(--ground-low) 100%
+  );
+  overflow: hidden;
+}
+
+.stage::after {
+  /* a fine tooth so the big flat field doesn't read as dead vector fill */
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.32;
+  mix-blend-mode: multiply;
+  background-image: radial-gradient(
+    rgba(var(--cool), 0.16) 0.5px,
+    transparent 0.5px
+  );
+  background-size: 4px 4px;
+}
+
+.shell {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(12px, 2.6vh, 20px);
+  width: 100%;
+  max-width: 440px;
+  margin: 0 auto;
+  flex: 1;
+  /* without this a tall child grows the column instead of scrolling inside it,
+   * and the thing that falls off the bottom is whatever sits under it */
+  min-height: 0;
+}
+
+/* ---------- type ----------------------------------------------------- */
+
+.wordmark {
+  font-size: clamp(13px, 3.6vw, 15.5px);
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+
+.label {
+  font-size: clamp(9px, 2.5vw, 10.5px);
+  font-weight: 700;
+  letter-spacing: 0.17em;
+  text-transform: uppercase;
+  color: var(--ink-dim);
+}
+
+.hint {
+  font-size: clamp(12px, 3.2vw, 13.5px);
+  line-height: 1.45;
+  color: var(--ink-mid);
+  text-wrap: balance;
+}
+
+.tally {
+  font-variant-numeric: tabular-nums;
+  font-size: clamp(24px, 7.4vw, 33px);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1;
+  color: var(--ink);
+}
+
+/* the denominator recedes, but only as far as it can while staying readable */
+.tally-of {
+  color: var(--ink-dim);
+}
+
+/*
+ * What you lost, next to what you saved. A filled chip rather than coloured
+ * text: the number is the point, and it should be impossible to skim past.
+ */
+.tally-torn {
+  display: inline-block;
+  margin-left: 9px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  vertical-align: 0.3em;
+  background: rgb(var(--stop-rgb));
+  color: #fff;
+  font-size: clamp(9.5px, 2.6vw, 11px);
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+/*
+ * The running score, set below the count rather than beside it.
+ *
+ * Two big numbers on one line compete, and the count is the one you play off —
+ * points are the reward, and a reward can sit quietly underneath. It ticks
+ * while you pop, which is the only reason it earns a place on the board at all.
+ */
+.tally-pts {
+  display: block;
+  margin-top: 5px;
+  font-size: clamp(10.5px, 2.9vw, 12px);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-dim);
+}
+
+/* ---------- the sheet of wrap ---------------------------------------- */
+
+/*
+ * --grid is the board's side length, set inline by React, and it is the only
+ * thing that changes as the ladder grows. Everything that has to stay in
+ * proportion to a bubble — the margin of film round the edge, the corner
+ * radius, the seams, the debossed order marks — is divided by it rather than
+ * written out per size. The clamps are the limits: a 4x4 never gets puffy, an
+ * 8x8 never gets so tight the film disappears.
+ */
+.sheet {
+  --grid: 4;
+  position: relative;
+  padding: clamp(6px, calc(52px / var(--grid)), 15px);
+  border-radius: clamp(14px, calc(100px / var(--grid)), 26px);
+  /*
+   * A sheet of wrap lying on paper, not a tint of it. This started far more
+   * subtle and simply disappeared into the ground — a material you cannot find
+   * the edge of isn't restrained, it's missing. So: a bright film, a crisp 1px
+   * edge all the way round, and a shadow underneath it.
+   *
+   * The cover and the board share this exactly. They are the same object seen
+   * twice, and an edge that sharpens when you open the post would give that
+   * away.
+   */
+  background: linear-gradient(
+    150deg,
+    rgba(255, 255, 255, 0.72) 0%,
+    rgba(255, 255, 255, 0.4) 44%,
+    rgba(255, 255, 255, 0.58) 100%
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 0 0 1px rgba(var(--cool), 0.22),
+    0 24px 42px -22px rgba(var(--cool), 0.72);
+}
+
+.sheet::before {
+  /* one broad sheen raking across the film */
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(
+    116deg,
+    transparent 20%,
+    rgba(255, 255, 255, 0.38) 40%,
+    rgba(255, 255, 255, 0.07) 54%,
+    transparent 66%
+  );
+}
+
+.sheet[data-shake='true'] {
+  animation: sheet-shake 420ms var(--ease-out);
+}
+
+.grid {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--grid, 4), 1fr);
+  /* a seam between welds, not a layout gutter — so it shrinks with the bubble */
+  gap: clamp(1px, calc(9px / var(--grid, 4)), 2.5px);
+}
+
+/* ---------- a single bubble ------------------------------------------ */
+
+.cell {
+  /*
+   * How far the dome stands proud, from slack to taut. Declared once here
+   * because six different animations have to agree with it — when this was
+   * written out longhand in each of them they drifted apart.
+   */
+  --swell: calc(0.76 + 0.24 * var(--t));
+  position: relative;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.cell:disabled {
+  cursor: default;
+}
+
+/*
+ * --d  footprint, set from capacity: a bigger bubble holds more air.
+ * --t  fullness, 0 slack to 1 taut.
+ */
+.weld {
+  position: relative;
+  width: var(--d);
+  height: var(--d);
+  border-radius: 50%;
+  /* the heat-welded ring where film is sealed to the backing */
+  box-shadow:
+    0 0 0 1px rgba(var(--cool), 0.13),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.6);
+}
+
+.weld::after {
+  /* warm light focused through the dome, pooling tight on the paper beneath */
+  content: '';
+  position: absolute;
+  inset: 30% 24% 16% 30%;
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse 46% 34% at 60% 78%,
+    rgba(var(--ice-rgb), calc(0.26 + 0.2 * var(--t))) 0%,
+    rgba(var(--warn-rgb), calc(0.3 * var(--t) * var(--t))) 38%,
+    transparent 72%
+  );
+  filter: blur(2px);
+}
+
+.dome {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  transform: scale(var(--swell));
+  transition:
+    transform 380ms var(--ease-spring),
+    box-shadow 300ms var(--ease-out);
+  /*
+   * The interior is deliberately empty. Everything that reads as "plastic"
+   * happens at the edges: two offset ring gradients clipped by the circle,
+   * which is what gives a crescent rather than a blob.
+   */
+  background:
+    /* hard little specular dot — tightens as the bubble fills */
+    radial-gradient(
+      circle at 32% 25%,
+      rgba(255, 255, 255, 1) 0%,
+      rgba(255, 255, 255, 0.9) calc(4.5% - 1.6% * var(--t)),
+      transparent calc(11% - 3% * var(--t))
+    ),
+    /* white crescent hugging the near wall, upper left */
+    radial-gradient(
+        circle at 70% 76%,
+        transparent 65%,
+        rgba(255, 255, 255, calc(0.5 + 0.45 * var(--t))) 73%,
+        rgba(255, 255, 255, 0.14) 81%,
+        transparent 87%
+      ),
+    /* cool crescent on the far wall — light bending through the dome */
+    radial-gradient(
+        circle at 26% 20%,
+        transparent 67%,
+        rgba(var(--ice-rgb), calc(0.32 + 0.34 * var(--t))) 75%,
+        rgba(var(--ice-rgb), 0.14) 83%,
+        transparent 88%
+      ),
+    /*
+     * The air itself, and the thing that actually changes colour as a bubble
+     * fills. An empty bubble is cool and glassy; forcing air into it warms it
+     * right through. Two washes crossfading rather than one mixed colour, so
+     * the middle of the range lands on a pale peach — which is what strained
+     * film really does — instead of on a dead grey.
+     *
+     * Squared on the way up, so the back half of the range is where almost
+     * all of the colour arrives. A bubble at half capacity is barely tinted;
+     * a bubble near the top is unmistakable from across the sheet.
+     */
+    radial-gradient(
+        circle at 40% 36%,
+        rgba(var(--ice-rgb), calc(0.3 * (1 - var(--t)))) 0%,
+        rgba(var(--ice-rgb), calc(0.11 * (1 - var(--t)))) 54%,
+        transparent 78%
+      ),
+    radial-gradient(
+      circle at 56% 60%,
+      rgba(var(--warn-rgb), calc(0.44 * var(--t) * var(--t))) 0%,
+      rgba(var(--warn-rgb), calc(0.17 * var(--t) * var(--t))) 56%,
+      transparent 80%
+    ),
+    /*
+     * Headroom on top of that: 0 while there is room, 0.5 at one pop from
+     * tearing, 1 when full. Lighter than it was, because the fullness wash
+     * above now carries most of the heat — this is only the last nudge that
+     * separates "nearly full" from "full".
+     */
+    radial-gradient(
+        circle at 50% 54%,
+        rgba(var(--warn-rgb), calc(0.24 * var(--warn-a) * var(--warn-a))) 0%,
+        rgba(var(--warn-rgb), calc(0.08 * var(--warn-a) * var(--warn-a))) 46%,
+        transparent 72%
+      ),
+    /* the barest fall-off so it isn't a flat disc of nothing */
+    radial-gradient(
+        circle at 44% 40%,
+        rgba(255, 255, 255, 0.1) 0%,
+        transparent 54%,
+        rgba(var(--cool), 0.08) 100%
+      );
+  box-shadow:
+    /* the crisp rim is what sells it as transparent film */
+    inset 0 0 0 1px rgba(255, 255, 255, 0.9),
+    inset 0 1px 1px rgba(255, 255, 255, 0.95),
+    0 0 0 0.5px rgba(var(--cool), 0.22),
+    /* the rim warms as it tightens — a warning you feel before you read it */ 0
+      0 0 1.5px rgba(var(--warn-line-rgb), calc(0.9 * var(--warn-a))),
+    0 0 13px -4px rgba(var(--warn-rgb), calc(0.7 * var(--warn-a))),
+    0 3px 5px -2px rgba(var(--cool), 0.2),
+    0 8px 14px -8px rgba(var(--cool), 0.3);
+}
+
+/* at capacity: stressed. The only time the alarm colour appears. */
+.cell[data-full='true'] .dome {
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.9),
+    inset 0 1px 1px rgba(255, 255, 255, 0.95),
+    0 0 0 1.5px rgba(var(--warn-line-rgb), 0.92),
+    0 3px 5px -2px rgba(var(--cool), 0.2),
+    0 0 16px -3px rgba(var(--warn-rgb), 0.38);
+  animation: strain 2.8s ease-in-out infinite;
+}
+
+/*
+ * The preview, shown before you commit. Rather than label it, the sheet acts
+ * it out: the bubble you are about to pop outlines itself, the ones that will
+ * receive its air visibly swell, and any that cannot take it over-swell and
+ * go deep red. You read the consequence as motion, not as a legend.
+ */
+.cell[data-armed='self'] .dome {
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.95),
+    inset 0 1px 1px rgba(255, 255, 255, 0.95),
+    0 0 0 2px rgba(var(--go-rgb), 0.75),
+    0 4px 7px -2px rgba(var(--cool), 0.24),
+    0 0 16px -4px rgba(var(--go-rgb), 0.35);
+}
+
+/* about to take air: a hairline, and a swell the size of what it is receiving */
+.cell[data-armed='taking'] .dome {
+  transform: scale(calc(var(--swell) + 0.08));
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.95),
+    inset 0 1px 1px rgba(255, 255, 255, 0.95),
+    0 0 0 1px rgba(var(--go-rgb), 0.42),
+    0 3px 5px -2px rgba(var(--cool), 0.2);
+}
+
+/*
+ * This one cannot take it. Deliberately not the same orange as "full" — a
+ * deeper, darker stop colour, a heavier ring, and an over-swell, so a bubble
+ * that is merely full never gets mistaken for one that is about to go.
+ */
+.cell[data-armed='danger'] .dome {
+  transform: scale(calc(var(--swell) + 0.17));
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.95),
+    inset 0 1px 2px rgba(255, 255, 255, 0.95),
+    0 0 0 2.5px rgba(var(--stop-rgb), 0.95),
+    0 4px 8px -2px rgba(var(--cool), 0.24),
+    0 0 22px -2px rgba(var(--stop-rgb), 0.5);
+  animation: strain-hard 620ms ease-in-out infinite;
+}
+
+/* the film going taut where it is about to split */
+.cell[data-armed='danger'] .dome::after {
+  content: '';
+  position: absolute;
+  inset: 16%;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgba(var(--stop-rgb), 0.26) 0%,
+    rgba(var(--stop-rgb), 0.08) 52%,
+    transparent 74%
+  );
+}
+
+/*
+ * The rest of the chain: bubbles that will not tear from this pop directly,
+ * but will be taken out by the ones that do. Same stop colour as the first
+ * casualty and a smaller swell, so the blast reads as one event with a near
+ * end and a far end rather than as two unrelated warnings.
+ */
+.cell[data-armed='chain'] .dome {
+  transform: scale(calc(var(--swell) + 0.09));
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.95),
+    inset 0 1px 2px rgba(255, 255, 255, 0.95),
+    0 0 0 1.5px rgba(var(--stop-rgb), 0.62),
+    0 3px 6px -2px rgba(var(--cool), 0.22),
+    0 0 14px -4px rgba(var(--stop-rgb), 0.3);
+}
+
+.cell[data-wobble='true'] .dome {
+  animation: wobble 380ms var(--ease-out);
+}
+
+/*
+ * The pop is fast and inward. Film under tension does not deflate — it
+ * resists for a instant, ruptures, and the dome collapses into itself.
+ * Nearly all of the motion is spent in the first 70ms.
+ */
+.cell[data-popping='true'] .dome {
+  animation: pop 210ms cubic-bezier(0.16, 0.9, 0.3, 1) forwards;
+}
+
+.cell[data-bursting='true'] .dome {
+  animation: burst 380ms cubic-bezier(0.16, 0.9, 0.3, 1) forwards;
+}
+
+/* once the air is out the dome is gone for good; only crumpled film remains */
+.cell[data-state='popped'] .dome,
+.cell[data-state='burst'] .dome {
+  opacity: 0;
+  box-shadow: none;
+}
+
+/* the escaping air, as a ring punching outward across the sheet */
+.cell[data-popping='true']::after,
+.cell[data-bursting='true']::after {
+  content: '';
+  position: absolute;
+  width: var(--d);
+  height: var(--d);
+  border-radius: 50%;
+  pointer-events: none;
+  box-shadow:
+    0 0 0 1.5px rgba(255, 255, 255, 0.95),
+    0 0 7px 1px rgba(255, 255, 255, 0.45),
+    inset 0 0 6px rgba(255, 255, 255, 0.3);
+  animation: shock 320ms var(--ease-out) forwards;
+}
+
+.cell[data-bursting='true']::after {
+  box-shadow:
+    0 0 0 2px rgba(var(--warn-rgb), 0.8),
+    0 0 10px 2px rgba(var(--warn-rgb), 0.4);
+  animation-duration: 440ms;
+}
+
+/* and the puff of it hitting the backing paper */
+.cell[data-popping='true']::before,
+.cell[data-bursting='true']::before {
+  content: '';
+  position: absolute;
+  width: var(--d);
+  height: var(--d);
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(
+    circle,
+    rgba(255, 255, 255, 0.75) 0%,
+    rgba(255, 255, 255, 0.2) 44%,
+    transparent 66%
+  );
+  animation: puff 240ms var(--ease-out) forwards;
+}
+
+/* ---------- a popped bubble: crumpled film, not an empty hole --------- */
+
+.dimple {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  opacity: 0;
+  /* crumples in right behind the rupture, not as a slow cross-fade */
+  transform: scale(0.88);
+  transition:
+    opacity 110ms var(--ease-out) 55ms,
+    transform 280ms var(--ease-spring) 55ms;
+  /*
+   * Spent film is mostly the paper showing through. Keep the wrinkles faint:
+   * with any real contrast the conic sweep stops reading as slack plastic and
+   * starts reading as brushed metal.
+   */
+  background:
+    /* two soft folds, barely there */
+    conic-gradient(
+      from 18deg,
+      rgba(255, 255, 255, 0.16) 0deg,
+      transparent 48deg,
+      rgba(var(--cool), 0.025) 104deg,
+      transparent 158deg,
+      rgba(255, 255, 255, 0.13) 212deg,
+      transparent 268deg,
+      rgba(var(--cool), 0.025) 316deg,
+      rgba(255, 255, 255, 0.16) 360deg
+    ),
+    /* the sag in the middle, and light pooling at the bottom of it */
+    radial-gradient(
+        circle at 50% 34%,
+        rgba(var(--cool), 0.11) 0%,
+        rgba(var(--cool), 0.035) 60%,
+        transparent 78%
+      ),
+    radial-gradient(
+      ellipse 46% 16% at 52% 76%,
+      rgba(255, 255, 255, 0.62) 0%,
+      transparent 64%
+    );
+  box-shadow:
+    inset 0 1px 2px rgba(var(--cool), 0.14),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.3);
+}
+
+.cell[data-state='popped'] .dimple,
+.cell[data-state='burst'] .dimple {
+  opacity: 1;
+  transform: scale(1);
+}
+
+/*
+ * A spent bubble reads as *below* the sheet. The inflated ones cast a shadow
+ * outward and sit proud; a popped one loses that lift entirely and gains an
+ * inner shadow instead, so the grid gets a real sense of surface and hole.
+ * This is what separates done from to-do without resorting to greying out.
+ */
+.cell[data-state='popped'] .weld,
+.cell[data-state='burst'] .weld {
+  box-shadow:
+    inset 0 2px 4px rgba(var(--cool), 0.2),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.6),
+    0 0 0 1px rgba(var(--cool), 0.06);
+  background: rgba(var(--cool), 0.03);
+  border-radius: 50%;
+}
+
+/* no dome left to focus light, so the caustic goes with it */
+.cell[data-state='popped'] .weld::after,
+.cell[data-state='burst'] .weld::after {
+  opacity: 0;
+}
+
+/*
+ * The order you popped it in, debossed into the slack film like a letterpress
+ * impression: dark mark, white highlight beneath. Legible when you look for
+ * it, invisible when you don't — so the sheet stays calm but your route is
+ * always recoverable.
+ */
+.stamp {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  /* sized against the bubble, not the viewport, so it reads at every rung */
+  font-size: clamp(6.5px, calc(46px / var(--grid, 4)), 12.5px);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  color: var(--ink-dim);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.9);
+  opacity: 0;
+  transform: scale(0.9);
+  transition:
+    opacity 200ms var(--ease-out) 150ms,
+    transform 300ms var(--ease-spring) 150ms;
+  pointer-events: none;
+}
+
+.cell[data-state='popped'] .stamp {
+  opacity: 1;
+  transform: scale(1);
+}
+
+/* the one you popped most recently — a hairline so your eye finds its place */
+.cell[data-last='true'][data-state='popped'] .weld {
+  box-shadow:
+    inset 0 2px 4px rgba(var(--cool), 0.26),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.6),
+    0 0 0 1.5px rgba(var(--go-rgb), 0.4);
+}
+
+.cell[data-last='true'][data-state='popped'] .stamp {
+  color: rgba(var(--go-rgb), 0.85);
+}
+
+.cell[data-state='burst'] .dimple {
+  background:
+    radial-gradient(
+      circle at 50% 44%,
+      rgba(var(--warn-rgb), 0.22) 0%,
+      rgba(var(--cool), 0.16) 48%,
+      transparent 76%
+    ),
+    conic-gradient(
+      from 0deg,
+      rgba(var(--cool), 0.26) 0deg,
+      transparent 28deg,
+      rgba(var(--cool), 0.22) 72deg,
+      transparent 118deg,
+      rgba(var(--cool), 0.28) 182deg,
+      transparent 228deg,
+      rgba(var(--cool), 0.22) 300deg,
+      transparent 348deg
+    );
+  box-shadow: inset 0 0 0 1px rgba(var(--warn-rgb), 0.35);
+}
+
+/*
+ * Torn: stained, and ripped rather than neatly crumpled. This used to be the
+ * one bubble that ended your run, so it could afford to shout. Now you might
+ * finish with a dozen of them, so it is a quiet ring and a split in the film
+ * — unmistakable up close, but it never turns the sheet into a wall of alarm.
+ */
+.cell[data-state='burst'] .weld {
+  box-shadow:
+    inset 0 2px 5px rgba(var(--cool), 0.3),
+    0 0 0 1px rgba(var(--warn-line-rgb), 0.58);
+  background: rgba(var(--warn-rgb), 0.07);
+}
+
+.cell[data-state='burst'] .weld::before {
+  /* the split in the film */
+  content: '';
+  position: absolute;
+  inset: 26%;
+  background:
+    linear-gradient(
+      28deg,
+      transparent 46%,
+      rgba(var(--warn-rgb), 0.55) 49.5%,
+      rgba(var(--warn-rgb), 0.55) 50.5%,
+      transparent 54%
+    ),
+    linear-gradient(
+      -62deg,
+      transparent 47%,
+      rgba(var(--warn-rgb), 0.3) 49.5%,
+      rgba(var(--warn-rgb), 0.3) 50.5%,
+      transparent 53%
+    );
+  animation: rise 300ms var(--ease-out) 120ms backwards;
+}
+
+/* ---------- chrome --------------------------------------------------- */
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 9px 15px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.6);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.9),
+    0 0 0 1px rgba(var(--cool), 0.1),
+    0 2px 6px -3px rgba(var(--cool), 0.4);
+  font-size: clamp(10px, 2.8vw, 11.5px);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--ink-mid);
+  cursor: pointer;
+}
+
+/* a live streak is worth shouting about, so it becomes a filled lime chip */
+.pill[data-live='true'] {
+  background: var(--go);
+  color: var(--ink);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    0 0 0 1px rgba(var(--go-rgb), 0.22),
+    0 2px 8px -3px rgba(var(--go-rgb), 0.5);
+}
+
+/*
+ * Progress is the one place a game is allowed to be loud, so the meter is a
+ * proper chunky track rather than a 2px hairline — thick enough that filling
+ * it in feels like it is worth something.
+ */
+.meter {
+  position: relative;
+  height: 7px;
+  border-radius: 999px;
+  /*
+   * Dark enough that "filled" and "empty" differ in lightness and not only in
+   * hue. The count beside it says 06 / 16 regardless, so nobody has to read
+   * the bar — but nobody should have to squint at it either.
+   */
+  background: rgba(39, 39, 36, 0.52);
+  box-shadow: inset 0 1px 2px rgba(39, 39, 36, 0.3);
+  overflow: hidden;
+}
+
+/*
+ * The torn share, sitting immediately after the cleared share on the same
+ * track. One bar, the whole story: lime for what you saved, deep red for what
+ * went, bare track for what is still waiting.
+ */
+.meter i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: inherit;
+  background: rgb(var(--stop-rgb));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  transition:
+    left 420ms var(--ease-out),
+    width 420ms var(--ease-out);
+}
+
+.meter span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: inherit;
+  background: linear-gradient(180deg, #b4ff8c 0%, var(--go) 60%, #76e83f 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  transition: width 420ms var(--ease-out);
+}
+
+/*
+ * The button has a real edge under it rather than a drop shadow, and the edge
+ * collapses when you press. That one detail is most of what separates a game
+ * button from a web button, and it costs nothing.
+ */
+.btn {
+  padding: 12px 20px;
+  border: 0;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #a6ff78 0%, var(--go) 100%);
+  color: var(--ink);
+  font-size: clamp(12.5px, 3.4vw, 14px);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  transition:
+    transform 120ms var(--ease-out),
+    box-shadow 120ms var(--ease-out);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.6),
+    0 4px 0 0 #63cc33,
+    0 10px 16px -10px rgba(var(--go-rgb), 0.8);
+}
+
+.btn:active {
+  transform: translateY(3px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.4),
+    0 1px 0 0 #63cc33,
+    0 4px 8px -8px rgba(var(--go-rgb), 0.8);
+}
+
+/*
+ * Share. Move Green, which is the one colour in the palette that is neither a
+ * game signal nor the paper.
+ *
+ * It can't be lime: lime is the primary action on this card and two limes
+ * means neither is primary. It can't be orange either — orange means "this
+ * bubble is about to tear", and a button that borrows the danger colour to
+ * mean "tell your friends" is a lie the player has been trained to read.
+ */
+.btn[data-variant='share'] {
+  background: linear-gradient(180deg, #1a5436 0%, #0f3b27 100%);
+  color: #eaf7ee;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 4px 0 0 #0a2a1b,
+    0 10px 16px -12px rgba(15, 59, 39, 0.9);
+}
+
+.btn[data-variant='share']:active {
+  transform: translateY(3px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 1px 0 0 #0a2a1b;
+}
+
+.btn[data-variant='quiet'] {
+  background: rgba(255, 255, 255, 0.82);
+  color: var(--ink-mid);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 4px 0 0 rgba(var(--cool), 0.14);
+}
+
+.btn[data-variant='quiet']:active {
+  transform: translateY(3px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 1px 0 0 rgba(var(--cool), 0.14);
+}
+
+/* what you do next, below the board — still there when the card is dismissed */
+.endbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 4px;
+  animation: rise 320ms var(--ease-out);
+}
+
+/* ---------- the level map -------------------------------------------- */
+
+/*
+ * The climb, laid out as a trail of bubbles.
+ *
+ * It is a strip of wrap running down the screen rather than a list of rows,
+ * because the thing it has to say is "this keeps going". The rung you are on
+ * is the only inflated bubble on the trail, which makes finding your place a
+ * glance rather than a read.
+ */
+.map {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.map-trail {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  /* the lean below pushes nodes off the centre line; without this the page
+   * itself gets wider and the header slides out of reach */
+  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+  /*
+   * The trail hangs from the header rather than floating in the middle.
+   *
+   * It used to be centred, back when all five rungs were drawn at once and a
+   * line trailing off below them was just a line that had run out of nodes.
+   * Now the trail genuinely does continue past what you can see, so the empty
+   * paper under the last node is the point — it is the road ahead, and
+   * centring it would put just as much nothing above your first level as
+   * below your last.
+   */
+  justify-content: flex-start;
+  padding: 10px 0 4px;
+  scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 18px,
+    #000 calc(100% - 18px),
+    transparent 100%
+  );
+}
+
+.map-trail::-webkit-scrollbar {
+  display: none;
+}
+
+/*
+ * The strip of film the stops are welded onto.
+ *
+ * It fills the trail and spreads its rows down it, which is what keeps the map
+ * from looking half-empty while only three rungs are showing. With all of them
+ * out it stops spreading and simply stacks, and the trail scrolls.
+ */
+.map-rows {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+}
+
+/* the road has somewhere left to go, so leave it room to run off the edge */
+.map-rows[data-more='true'] {
+  padding-bottom: 34px;
+}
+
+/*
+ * Roadside bubbles: the terrain the road runs through.
+ *
+ * Built from the same three highlights as a real bubble and then turned almost
+ * all the way down, so they register as texture at a glance and only resolve
+ * into bubbles if you look. Loud scenery would compete with the one node that
+ * actually matters.
+ */
+.map-flora {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.map-flora i {
+  position: absolute;
+  width: var(--size);
+  height: var(--size);
+  margin: calc(var(--size) / -2);
+  border-radius: 50%;
+  opacity: 0.5;
+  background:
+    radial-gradient(
+      circle at 34% 28%,
+      rgba(255, 255, 255, 0.95) 0%,
+      rgba(255, 255, 255, 0.6) 9%,
+      transparent 20%
+    ),
+    radial-gradient(
+      circle at 62% 72%,
+      rgba(255, 255, 255, 0.45) 0%,
+      transparent 70%
+    );
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.5);
+}
+
+/*
+ * The road itself, drawn through the measured centre of every stop.
+ *
+ * Two strokes on the one path: a soft pale band for the film, and a dotted
+ * line down the middle of it for the perforations. Together they read as a
+ * strip of wrap winding down the page, which is the only kind of road this
+ * game could honestly have.
+ */
+.map-road {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.road-bed {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.62);
+  stroke-width: 14;
+  stroke-linecap: round;
+}
+
+.road-dots {
+  fill: none;
+  stroke: rgba(39, 39, 36, 0.13);
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  /* zero-length dashes with round caps are dots, and dots are perforations */
+  stroke-dasharray: 0.01 13;
+}
+
+/*
+ * The road dissolves instead of stopping dead, because a line that ends is a
+ * road that ends — and the whole point of showing only the next two stops is
+ * that you cannot see where this one goes.
+ */
+.map-rows[data-more='true'] .map-road {
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    #000 0,
+    #000 calc(100% - 68px),
+    transparent calc(100% - 4px)
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    #000 0,
+    #000 calc(100% - 68px),
+    transparent calc(100% - 4px)
+  );
+}
+
+.map-row {
+  position: relative;
+  /* the stops sit on the road, not under it */
+  z-index: 1;
+  display: flex;
+  /* the gauge stacks under its node, so a row is a column */
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  /* --lean walks the node off the centre line and back, so the eye follows a
+   * path down the sheet instead of scanning a column */
+  padding-block: 7px;
+  transform: translateX(calc(var(--lean, 0) * clamp(28px, 10vw, 48px)));
+}
+
+/*
+ * The slow road up: points banked on the rung you are stuck on, and what they
+ * are buying.
+ *
+ * It appears only once there is something on it. A new player meeting a meter
+ * that reads zero of five hundred learns nothing except that there is a wall
+ * ahead, whereas a player who has just lost a run and sees it move for the
+ * first time learns that losing was not for nothing.
+ */
+.node-gauge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  margin-top: 9px;
+  /* wider than the bar, because the caption is a sentence and the bar is not.
+   * Tying them to one width wrapped "unlocks level 3" onto its own line. */
+  width: min(90vw, 232px);
+  text-align: center;
+}
+
+.gauge {
+  /* no wider than the node it hangs under, or it stops reading as its meter */
+  width: clamp(118px, 40vw, 158px);
+  height: 5px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: rgba(39, 39, 36, 0.1);
+}
+
+.gauge span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--go);
+  box-shadow: 0 0 0 1px rgba(var(--go-rgb), 0.18);
+  transition: width 460ms var(--ease-out);
+}
+
+.node-gauge em {
+  font-style: normal;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-dim);
+}
+
+.node {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 7px 14px 7px 7px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.72);
+  box-shadow:
+    0 0 0 1px rgba(39, 39, 36, 0.06),
+    0 2px 10px -6px rgba(39, 39, 36, 0.4);
+  cursor: pointer;
+  transition:
+    transform 160ms var(--ease-out),
+    box-shadow 200ms var(--ease-out),
+    background 200ms var(--ease-out);
+}
+
+.node:active {
+  transform: translateY(1px) scale(0.985);
+}
+
+/* the node's own bubble, built from the same three edges as a real one */
+.node-bubble {
+  position: relative;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(
+      circle at 32% 26%,
+      rgba(255, 255, 255, 1) 0%,
+      rgba(255, 255, 255, 0.85) 7%,
+      transparent 15%
+    ),
+    radial-gradient(
+      circle at 62% 74%,
+      rgba(var(--ice-rgb), 0.5) 0%,
+      rgba(var(--ice-rgb), 0.16) 54%,
+      transparent 72%
+    );
+  box-shadow:
+    inset 0 0 0 1.5px rgba(255, 255, 255, 0.85),
+    0 0 0 1px rgba(var(--cool), 0.16);
+}
+
+.node-n {
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+
+.node-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+}
+
+.node-meta em {
+  font-style: normal;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-dim);
+}
+
+/* cleared: the bubble is spent, so it is dimpled and lime like a popped one */
+.node[data-state='done'] .node-bubble {
+  background: radial-gradient(
+    circle at 50% 42%,
+    rgba(var(--go-rgb), 0.1) 0%,
+    rgba(var(--go-rgb), 0.04) 60%,
+    transparent 78%
+  );
+  box-shadow:
+    inset 0 2px 5px -2px rgba(39, 39, 36, 0.28),
+    inset 0 0 0 1.5px rgba(var(--go-rgb), 0.35);
+}
+
+.node[data-state='done'] .node-n {
+  color: rgba(var(--go-rgb), 0.95);
+}
+
+/*
+ * The rung you are on. The only lime fill on the trail, because on a screen
+ * of ten near-identical nodes "where am I" has to be answered before anything
+ * else is read.
+ */
+.node[data-here='true'] {
+  background: var(--go);
+  box-shadow:
+    0 0 0 1px rgba(var(--go-rgb), 0.3),
+    0 4px 14px -6px rgba(var(--go-rgb), 0.6);
+}
+
+.node[data-here='true'] .node-meta em,
+.node[data-here='true'] .node-n {
+  color: rgba(var(--go-rgb), 1);
+}
+
+.node[data-here='true'] .node-bubble {
+  background:
+    radial-gradient(
+      circle at 32% 26%,
+      rgba(255, 255, 255, 1) 0%,
+      rgba(255, 255, 255, 0.9) 8%,
+      transparent 17%
+    ),
+    radial-gradient(
+      circle at 62% 74%,
+      rgba(255, 255, 255, 0.7) 0%,
+      rgba(255, 255, 255, 0.25) 58%,
+      transparent 74%
+    );
+  box-shadow:
+    inset 0 0 0 1.5px rgba(255, 255, 255, 0.95),
+    0 0 0 1px rgba(var(--go-rgb), 0.25);
+}
+
+/*
+ * A slow ring of lime breathing out of the stop you are on.
+ *
+ * The map's only movement, and deliberately the only one: on a still screen
+ * the single moving thing is where the eye goes, so "where am I" is answered
+ * before a word of it has been read.
+ */
+.node[data-here='true'] {
+  position: relative;
+}
+
+.node[data-here='true']::after {
+  content: '';
+  position: absolute;
+  inset: -5px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(var(--go-rgb), 0.5);
+  pointer-events: none;
+  animation: here-breathe 2.8s var(--ease-out) infinite;
+}
+
+@keyframes here-breathe {
+  0% {
+    transform: scale(0.97);
+    opacity: 0.6;
+  }
+  55% {
+    transform: scale(1.07);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.07);
+    opacity: 0;
+  }
+}
+
+/* not reached: flat film, nothing to press */
+.node[data-state='locked'] {
+  background: rgba(255, 255, 255, 0.34);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+.node[data-state='locked'] .node-bubble {
+  background: none;
+  box-shadow: inset 0 0 0 1.5px rgba(39, 39, 36, 0.12);
+}
+
+.node[data-state='locked'] .node-n,
+.node[data-state='locked'] .node-meta em {
+  color: rgba(39, 39, 36, 0.38);
+}
+
+/* sat back in the distance: smaller and paler, the way the far end of any road
+ * is, which lets the map say "further" without saying how much further */
+.node[data-far='true'] {
+  transform: scale(0.86);
+  opacity: 0.62;
+}
+
+.stars {
+  display: inline-flex;
+  gap: 3px;
+}
+
+.stars i {
+  width: 9px;
+  height: 9px;
+  /* a five-point star, so it reads as a star at 9px without a glyph font */
+  clip-path: polygon(
+    50% 0%,
+    61% 35%,
+    98% 35%,
+    68% 57%,
+    79% 91%,
+    50% 70%,
+    21% 91%,
+    32% 57%,
+    2% 35%,
+    39% 35%
+  );
+  background: rgba(39, 39, 36, 0.17);
+}
+
+.stars i[data-on='true'] {
+  background: rgba(var(--go-rgb), 0.9);
+}
+
+.node[data-here='true'] .stars i {
+  background: rgba(var(--go-rgb), 0.28);
+}
+
+.node[data-here='true'] .stars i[data-on='true'] {
+  background: rgba(var(--go-rgb), 1);
+}
+
+.map-foot {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  padding-top: 2px;
+  /* two lines of text on one row will happily push the whole column wider
+   * than the screen, and what gets clipped is the header above it */
+  min-width: 0;
+}
+
+.map-sum {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-mid);
+  white-space: nowrap;
+}
+
+.map-sum b {
+  font-weight: 800;
+  color: var(--ink);
+}
+
+/* the one time the map says anything about the end: once you are past it */
+.map-done {
+  display: block;
+  color: rgba(var(--go-rgb), 1);
+  letter-spacing: 0.02em;
+}
+
+.card-stars {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 12px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-mid);
+}
+
+.card-stars .stars i {
+  width: 13px;
+  height: 13px;
+}
+
+/* ---------- the sheet card ------------------------------------------- */
+
+/*
+ * The one screen that is allowed to cover the board, because it is the screen
+ * where you decide whether to climb. It sits on a dim rather than a blackout,
+ * and tapping the dim puts it away — the torn holes and the numbered trail
+ * behind it are the only explanation of the score, and nobody should be shut
+ * out of reading them.
+ */
+.scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(39, 39, 36, 0.46);
+  backdrop-filter: blur(3px);
+  animation: fade 220ms var(--ease-out);
+}
+
+.card {
+  position: relative;
+  width: 100%;
+  max-width: 360px;
+  /* on a short phone the spread can scroll rather than push the buttons off */
+  max-height: 100%;
+  overflow-y: auto;
+  padding: 22px 20px 18px;
+  border-radius: 24px;
+  /* the same film as the sheet, thickened until it is opaque paper */
+  background:
+    linear-gradient(
+      165deg,
+      rgba(255, 255, 255, 0.9) 0%,
+      rgba(255, 255, 255, 0.72) 48%,
+      rgba(255, 255, 255, 0.86) 100%
+    ),
+    var(--ground-high);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 0 0 1px rgba(var(--cool), 0.2),
+    0 40px 60px -28px rgba(39, 39, 36, 0.5);
+  animation: card-in 340ms var(--ease-spring);
+}
+
+.card-x {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(var(--cool), 0.12);
+  color: var(--ink-mid);
+  font-size: 19px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.card-head {
+  margin: 4px 0 0;
+  font-size: clamp(30px, 9vw, 38px);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  color: var(--ink);
+}
+
+.card-sub {
+  margin: 7px 0 0;
+  font-size: clamp(12.5px, 3.4vw, 14px);
+  line-height: 1.4;
+  color: var(--ink-mid);
+}
+
+/*
+ * The number you carry between levels. Lime fill because it is the only
+ * genuinely good news on the card, and the rule that earned it is printed
+ * right beside it — a score you can't explain isn't a reward.
+ */
+.score {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-top: 16px;
+  padding: 11px 14px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #b4ff8c 0%, var(--go) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+
+/*
+ * A run that ended badly still earned its points, but it does not get the
+ * lime. Keeping the celebration fill on a loss was the thing that made the
+ * old build feel like a game you couldn't lose.
+ */
+.score[data-win='false'] {
+  background: rgba(255, 255, 255, 0.72);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 0 0 1px rgba(var(--cool), 0.13);
+}
+
+.score[data-win='false'] span {
+  color: var(--ink-dim);
+}
+
+.score b {
+  font-size: clamp(24px, 7vw, 30px);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  color: var(--ink);
+}
+
+.score span {
+  font-size: clamp(10.5px, 2.9vw, 12px);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: rgba(39, 39, 36, 0.76);
+}
+
+/*
+ * The score, itemised.
+ *
+ * Every line is something that happened, and the two bonus lines are the only
+ * things on this card a player can go after deliberately next time. The missed
+ * line is the same information pointed the other way: here is what the tear
+ * cost, stated in the currency the rest of the card is counted in.
+ */
+.ledger {
+  margin-top: 8px;
+  padding: 4px 2px;
+}
+
+.led {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 5px 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-mid);
+}
+
+.led + .led {
+  border-top: 1px solid rgba(var(--cool), 0.12);
+}
+
+.led b {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+/* what the tear cost, struck through because you did not get it */
+.led[data-missed='true'] {
+  color: var(--ink-dim);
+}
+
+.led[data-missed='true'] b {
+  color: var(--ink-dim);
+  text-decoration: line-through;
+  text-decoration-thickness: 1.5px;
+}
+
+/* the share control, sitting with the score rather than with the navigation */
+.share {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.share .btn {
+  width: 100%;
+}
+
+.share-why {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--ink-mid);
+}
+
+/* the fallback: the text itself, selectable, when the clipboard said no */
+.share-text {
+  width: 100%;
+  padding: 10px 11px;
+  border: 0;
+  border-radius: 12px;
+  resize: none;
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.82);
+  box-shadow: inset 0 0 0 1px rgba(var(--cool), 0.16);
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 7px;
+  margin-top: 10px;
+}
+
+.tile {
+  padding: 11px 6px 9px;
+  border-radius: 13px;
+  text-align: center;
+  background: rgba(255, 255, 255, 0.72);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 0 0 1px rgba(var(--cool), 0.13);
+}
+
+.tile b {
+  display: block;
+  font-size: clamp(19px, 5.6vw, 24px);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  color: var(--ink);
+}
+
+.tile span {
+  display: block;
+  margin-top: 5px;
+  font-size: clamp(8px, 2.2vw, 9px);
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--ink-dim);
+}
+
+.spread {
+  margin-top: 16px;
+}
+
+.spread .label {
+  margin-bottom: 7px;
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 0;
+}
+
+.bar-name {
+  flex: 0 0 60px;
+  font-size: clamp(10px, 2.8vw, 11.5px);
+  font-weight: 600;
+  color: var(--ink-mid);
+}
+
+.bar-track {
+  position: relative;
+  flex: 1;
+  height: 9px;
+  border-radius: 999px;
+  background: rgba(var(--cool), 0.16);
+  overflow: hidden;
+}
+
+.bar-track i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: inherit;
+  /* every other run of yours: present, but not competing with today's */
+  background: rgba(39, 39, 36, 0.4);
+  transition: width 420ms var(--ease-out);
+}
+
+.bar-n {
+  flex: 0 0 auto;
+  min-width: 14px;
+  font-size: clamp(10px, 2.8vw, 11.5px);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-dim);
+}
+
+/*
+ * Today's band, called out by name. The bar fills lime and the row goes bold:
+ * two signals, so it survives being printed in greyscale or read by someone
+ * who can't separate the colours.
+ */
+.bar[data-mine='true'] .bar-name,
+.bar[data-mine='true'] .bar-n {
+  color: var(--ink);
+  font-weight: 800;
+}
+
+.bar[data-mine='true'] .bar-track i {
+  background: linear-gradient(180deg, #b4ff8c 0%, var(--go) 60%, #76e83f 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+
+.bar-n em {
+  display: inline-block;
+  margin-left: 5px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--ground-high);
+  font-size: 8px;
+  font-style: normal;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  vertical-align: 1px;
+}
+
+.card-acts {
+  display: grid;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+.card-foot {
+  margin: 11px 0 0;
+  font-size: clamp(10.5px, 2.9vw, 11.5px);
+  line-height: 1.45;
+  text-align: center;
+  color: var(--ink-dim);
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes card-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.96);
+  }
+}
+
+/* ---------- the feed cover ------------------------------------------- */
+
+/*
+ * What people see scrolling past. It shares the game's paper, bubbles and
+ * type so opening the post feels like stepping into the same object rather
+ * than loading a second screen. The sheet is cropped by the card edge on
+ * purpose — centring it would make it an illustration; cropping makes it
+ * a real roll of wrap that continues past the frame.
+ */
+/*
+ * Tall cards get the sheet as a cropped layer bleeding off the bottom corner
+ * rather than a second row. The feed gives no guarantees about the height it
+ * will hand us, and a layout that can overflow will eventually overflow.
+ */
+.cover {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: clamp(20px, 5vw, 44px);
+  min-height: 100svh;
+  overflow: hidden;
+  /* so the wordmark can size against the card rather than the whole screen */
+  container-type: inline-size;
+}
+
+.cover-copy {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  max-width: 24ch;
+}
+
+.cover-mark {
+  font-size: clamp(31px, 8.8vw, 64px);
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  line-height: 0.95;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+
+.cover-hook {
+  margin: 2px 0 6px;
+  font-size: clamp(14px, 3.6vw, 19px);
+  font-weight: 450;
+  line-height: 1.35;
+  letter-spacing: -0.005em;
+  color: var(--ink-mid);
+  text-wrap: balance;
+}
+
+.cover-cta {
+  padding: 13px 24px;
+  font-size: clamp(13px, 3.4vw, 15px);
+}
+
+.cover-foot {
+  margin-top: 2px;
+}
+
+/*
+ * On a tall card the sheet sits under the copy and runs off the bottom edge.
+ * It is given no height of its own and is allowed to be clipped, because the
+ * feed never promises how tall the card will be and a cover that can overflow
+ * eventually will.
+ */
+.cover-art {
+  position: relative;
+  z-index: 1;
+  align-self: center;
+  flex: 0 0 auto;
+  width: min(104%, 380px);
+  margin-top: clamp(14px, 3vh, 30px);
+  margin-bottom: clamp(-120px, -15vh, -24px);
+  /* tipped a couple of degrees so it sits like a sheet put down, not placed */
+  transform: rotate(-2.5deg);
+  filter: drop-shadow(0 26px 40px rgba(var(--cool), 0.38));
+}
+
+.cover-art .cell {
+  cursor: default;
+}
+
+/* wide cards: type left, the sheet bleeding off the right edge */
+@media (min-aspect-ratio: 1/1) {
+  .cover {
+    flex-direction: row;
+    align-items: center;
+    gap: clamp(20px, 4vw, 52px);
+  }
+
+  .cover-copy {
+    flex: 1 1 56%;
+    min-width: 0;
+    max-width: 30ch;
+  }
+
+  /*
+   * Sized off the column it lives in, not the viewport. At 8vw the eight
+   * letters of the wordmark are wider than their own half of the card, and
+   * they were running straight over the sheet.
+   */
+  .cover-mark {
+    font-size: min(clamp(26px, 5.4vw, 52px), 13cqw);
+    letter-spacing: 0.06em;
+  }
+
+  .cover-art {
+    flex: 0 0 46%;
+    width: auto;
+    margin-top: 0;
+    margin-bottom: 0;
+    /* let it run past the card so the wrap feels like it continues */
+    margin-right: clamp(-130px, -9.5vw, -34px);
+    transform: rotate(-3deg) scale(1.22);
+    /*
+     * No fade on the left edge. It was insurance against the type and the
+     * bubbles colliding, but the column split below already guarantees they
+     * can't — and a sheet with three crisp edges and one dissolving one reads
+     * as a rendering fault rather than as depth.
+     */
+  }
+}
+
+/* ---------- motion --------------------------------------------------- */
+
+@keyframes pop {
+  /* the film resists for one frame — the squeeze under your finger */
+  0% {
+    transform: scale(var(--swell));
+    opacity: 1;
+  }
+  12% {
+    transform: scale(calc(var(--swell) + 0.05)) scaleY(0.93);
+    filter: brightness(1.28);
+    opacity: 1;
+  }
+  /* rupture: it goes in, not out, and almost all at once */
+  30% {
+    transform: scale(calc(0.46 + 0.1 * var(--t))) scaleY(0.66) rotate(-2.5deg);
+    filter: brightness(1.45);
+    opacity: 0.5;
+  }
+  100% {
+    transform: scale(0.34) scaleY(0.44) rotate(-4deg);
+    opacity: 0;
+  }
+}
+
+@keyframes burst {
+  /* a burst is the opposite: it over-inflates first, then lets go */
+  0% {
+    transform: scale(var(--swell));
+    opacity: 1;
+  }
+  14% {
+    transform: scale(calc(var(--swell) + 0.32));
+    filter: brightness(1.7) saturate(1.3);
+    opacity: 1;
+  }
+  32% {
+    transform: scale(0.44) scaleY(0.56) rotate(5deg);
+    filter: brightness(1.5);
+    opacity: 0.45;
+  }
+  100% {
+    transform: scale(0.3) rotate(8deg);
+    opacity: 0;
+  }
+}
+
+@keyframes shock {
+  0% {
+    transform: scale(0.74);
+    opacity: 0;
+  }
+  16% {
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1.8);
+    opacity: 0;
+  }
+}
+
+@keyframes puff {
+  0% {
+    transform: scale(0.42);
+    opacity: 0.85;
+  }
+  100% {
+    transform: scale(1.25);
+    opacity: 0;
+  }
+}
+
+@keyframes wobble {
+  0% {
+    transform: scale(var(--swell));
+  }
+  40% {
+    transform: scale(calc(var(--swell) + 0.07));
+  }
+  70% {
+    transform: scale(calc(var(--swell) - 0.02));
+  }
+  100% {
+    transform: scale(var(--swell));
+  }
+}
+
+@keyframes strain {
+  0%,
+  100% {
+    filter: brightness(1);
+  }
+  50% {
+    filter: brightness(1.06) saturate(1.1);
+  }
+}
+
+/* a quick shallow breath — the film creaking under too much air */
+@keyframes strain-hard {
+  0%,
+  100% {
+    transform: scale(calc(var(--swell) + 0.17));
+  }
+  50% {
+    transform: scale(calc(var(--swell) + 0.21));
+  }
+}
+
+@keyframes sheet-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-5px) rotate(-0.3deg);
+  }
+  45% {
+    transform: translateX(4px) rotate(0.25deg);
+  }
+  70% {
+    transform: translateX(-2px);
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cell[data-wobble='true'] .dome,
+  .cell[data-full='true'] .dome,
+  .cell[data-armed='danger'] .dome,
+  .cell[data-popping='true']::after,
+  .cell[data-bursting='true']::after,
+  .cell[data-popping='true']::before,
+  .cell[data-bursting='true']::before,
+  .sheet[data-shake='true'],
+  .endbar,
+  .scrim,
+  .card,
+  .node[data-here='true']::after {
+    animation: none;
+  }
+  /* the ring still has to mark your place, it just has to hold still */
+  .node[data-here='true']::after {
+    opacity: 0.5;
+  }
+  .bar-track i,
+  .meter i,
+  .meter span {
+    transition: none;
+  }
+  /* the pop still has to happen, just without the theatre */
+  .cell[data-popping='true'] .dome,
+  .cell[data-bursting='true'] .dome {
+    animation-duration: 1ms;
+  }
+  .dome {
+    transition: none;
+  }
+}
+
+/* ---------- access ---------------------------------------------------- */
+
+/*
+ * Keyboard play has to be as legible as touch. The default outline would trace
+ * the square cell around a round bubble, so each control gets a ring that
+ * follows its own shape — and the bubble's ring sits outside the dome so it
+ * never reads as one of the game's own states.
+ */
+.cell:focus-visible,
+.btn:focus-visible,
+.pill:focus-visible,
+.card-x:focus-visible,
+.share-text:focus-visible {
+  outline: none;
+}
+
+/* the share box gets focused the moment it appears, so its ring is on screen
+ * more often than any other — it has to be ours rather than the browser's */
+.share-text:focus-visible {
+  box-shadow:
+    inset 0 0 0 1px rgba(var(--cool), 0.16),
+    0 0 0 2px var(--ground),
+    0 0 0 4px var(--ink);
+}
+
+.cell:focus-visible .weld {
+  box-shadow:
+    0 0 0 2px var(--ground),
+    0 0 0 4px var(--ink);
+}
+
+.btn:focus-visible,
+.pill:focus-visible,
+.card-x:focus-visible {
+  box-shadow:
+    0 0 0 2px var(--ground),
+    0 0 0 4px var(--ink);
+}
+
+/*
+ * Forced-colours mode throws away every gradient, which is the entire game.
+ * Rather than fight it, redraw the four states as borders, which is the one
+ * thing it does keep.
+ */
+@media (forced-colors: active) {
+  .dome,
+  .dimple,
+  .weld::after {
+    forced-color-adjust: none;
+  }
+
+  .weld {
+    border: 2px solid CanvasText;
+  }
+
+  .cell[data-full='true'] .weld {
+    border-style: double;
+    border-width: 4px;
+  }
+
+  .cell[data-armed='danger'] .weld {
+    border-color: LinkText;
+    border-width: 4px;
+  }
+
+  .cell[data-armed='chain'] .weld {
+    border-color: LinkText;
+    border-style: dashed;
+    border-width: 3px;
+  }
+
+  .cell[data-state='popped'] .weld {
+    border-style: dotted;
+  }
+
+  /*
+   * Torn has to be tellable from cleared without colour: they are the two
+   * halves of the score, and forced-colours mode throws the stain away.
+   */
+  .cell[data-state='burst'] .weld {
+    border-style: dashed;
+    border-width: 3px;
+  }
+
+  /*
+   * The card loses its paper and its lime, so the one thing it must not lose
+   * is which bar is yours — redrawn as an outline, which forced colours keeps.
+   */
+  .card {
+    border: 1px solid CanvasText;
+  }
+
+  .bar-track {
+    border: 1px solid CanvasText;
+  }
+
+  .bar[data-mine='true'] .bar-track {
+    border-width: 2px;
+    outline: 2px solid Highlight;
+  }
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --ink-mid: rgba(39, 39, 36, 0.88);
+    --ink-dim: rgba(39, 39, 36, 0.84);
+    --ground-high: #faf9f5;
+    --ground-low: #cbc6b8;
+  }
+
+  /* the states stop being tints and become outlines */
+  .cell[data-full='true'] .dome {
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 255, 255, 0.9),
+      0 0 0 2.5px rgb(var(--warn-line-rgb)),
+      0 3px 5px -2px rgba(var(--cool), 0.2);
+  }
+
+  .cell[data-armed='danger'] .dome {
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 255, 255, 0.9),
+      0 0 0 4px rgb(var(--stop-rgb));
+  }
+
+  .cell[data-armed='chain'] .dome {
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 255, 255, 0.9),
+      0 0 0 2.5px rgb(var(--stop-rgb));
+  }
+
+  .cell[data-state='burst'] .weld {
+    box-shadow:
+      inset 0 2px 5px rgba(var(--cool), 0.3),
+      0 0 0 2px rgb(var(--warn-line-rgb));
+  }
+
+  .weld {
+    box-shadow:
+      0 0 0 1.5px rgba(var(--cool), 0.4),
+      inset 0 0 0 1px rgba(255, 255, 255, 0.6);
+  }
+}
+
+/* ---------- after dark ----------------------------------------------- */
+
+/*
+ * Night.
+ *
+ * Reddit puts its own light/dark switch on the post, and a game that ignored
+ * it looked like a bug — a bright white rectangle sitting in a dark app. So
+ * the ground goes to warm charcoal while the film stays exactly what it was:
+ * bubble wrap is clear plastic on white backing in any light, and tinting it
+ * would be the one change that stops it looking like the real thing.
+ *
+ * Which means the ink has to be handled in two places rather than one. Type
+ * sitting on the ground flips to light; type sitting on film, a card or a
+ * node is still on white, so it stays dark. The variables are re-declared on
+ * those surfaces rather than overridden rule by rule, so anything added to a
+ * card later inherits the right ink without anyone remembering to.
+ */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ground: #2a2926;
+    --ground-high: #37352f;
+    --ground-low: #1c1b19;
+
+    --ink: #f3f0e8;
+    --ink-mid: rgba(243, 240, 232, 0.82);
+    --ink-dim: rgba(243, 240, 232, 0.74);
+  }
+
+  /* white surfaces keep the dark ink they were designed for */
+  .sheet,
+  .card,
+  .node,
+  .pill,
+  .btn {
+    --ink: #272724;
+    --ink-mid: rgba(39, 39, 36, 0.78);
+    --ink-dim: rgba(39, 39, 36, 0.72);
+  }
+
+  .stage::after {
+    /* the tooth has to add light on a dark field, not take it away */
+    mix-blend-mode: screen;
+    opacity: 0.1;
+  }
+
+  .meter {
+    /* an almost-black track disappears into an almost-black ground */
+    background: rgba(255, 255, 255, 0.2);
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.4);
+  }
+
+  .scrim {
+    background: rgba(12, 12, 11, 0.62);
+  }
+
+  /*
+   * The trail's nodes are translucent film, which over stone reads as paper
+   * and over charcoal reads as grey slab — and dark ink on a grey slab is the
+   * one thing here that fell below AA. So on a dark ground the film goes
+   * nearly opaque and keeps its dark ink, while the rungs you have not reached
+   * drop the pretence of being paper at all and go to light-on-dark.
+   */
+  .node {
+    background: rgba(247, 249, 247, 0.93);
+  }
+
+  .node[data-state='locked'] {
+    background: rgba(255, 255, 255, 0.07);
+  }
+
+  .node[data-state='locked'] .node-bubble {
+    box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.18);
+  }
+
+  .node[data-state='locked'] .node-n,
+  .node[data-state='locked'] .node-meta em {
+    color: rgba(243, 240, 232, 0.5);
+  }
+
+  .node[data-state='locked'] .stars i {
+    background: rgba(255, 255, 255, 0.16);
+  }
+
+  /* the road is a highlight on stone and has to stay one on charcoal */
+  .road-bed {
+    stroke: rgba(255, 255, 255, 0.13);
+  }
+
+  /* and the perforations, which were dark on pale, have to invert outright */
+  .road-dots {
+    stroke: rgba(255, 255, 255, 0.26);
+  }
+
+  /* roadside bubbles are lit by a white highlight, which on charcoal is far
+   * too strong for scenery — same shapes, a third of the presence */
+  .map-flora i {
+    opacity: 0.16;
+  }
+
+  .gauge {
+    /* an almost-black track disappears into an almost-black ground */
+    background: rgba(255, 255, 255, 0.18);
+  }
+}

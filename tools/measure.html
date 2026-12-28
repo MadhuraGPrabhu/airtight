@@ -1,0 +1,47 @@
+<!doctype html>
+<html>
+  <body style="margin: 0; background: #fff">
+    <pre
+      id="out"
+      style="font: 14px/1.6 ui-monospace, monospace; color: #000; background: #ff0; padding: 8px; margin: 0"
+    ></pre>
+    <iframe
+      id="f"
+      src="/game.html"
+      style="width: 390px; height: 790px; border: 0; display: block"
+    ></iframe>
+    <script type="module">
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      await sleep(1200);
+      const d = document.getElementById('f').contentDocument;
+      const w = document.getElementById('f').contentWindow;
+      const r = (el) => {
+        if (!el) return 'absent';
+        const b = el.getBoundingClientRect();
+        return `x=${b.x.toFixed(0)} w=${b.width.toFixed(0)} right=${b.right.toFixed(0)}`;
+      };
+      const lines = [
+        `viewport        ${w.innerWidth}`,
+        `html scrollW    ${d.documentElement.scrollWidth}`,
+        `body scrollW    ${d.body.scrollWidth}`,
+        `#root           ${r(d.getElementById('root'))}`,
+        `.stage          ${r(d.querySelector('.stage'))}`,
+        `.shell          ${r(d.querySelector('.shell'))}`,
+        `header          ${r(d.querySelector('header'))}`,
+        `.pill           ${r(d.querySelector('.pill'))}`,
+        `.map            ${r(d.querySelector('.map'))}`,
+        `.map-trail      ${r(d.querySelector('.map-trail'))}`,
+        `.map-foot       ${r(d.querySelector('.map-foot'))}`,
+        `.map-sum        ${r(d.querySelector('.map-sum'))}`,
+        `widest node     ${r(
+          [...d.querySelectorAll('.node')].sort(
+            (a, b) =>
+              b.getBoundingClientRect().right - a.getBoundingClientRect().right
+          )[0]
+        )}`,
+      ];
+      document.getElementById('out').textContent = lines.join('\n');
+      document.title = lines.join(' | ');
+    </script>
+  </body>
+</html>
